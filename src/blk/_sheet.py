@@ -10,7 +10,7 @@ from typing import Any, Iterable, Iterator, Optional, Sequence, Union
 
 from ._engine import engine
 from ._errors import BlkError
-from ._report import Report, report
+from ._report import Report
 
 PathLike = Union[str, "os.PathLike[str]"]
 CASES = ("upper", "lower", "title")
@@ -254,17 +254,15 @@ class Sheet:
         how many rows found their value and which values are missing or repeated there.
         """
         target: Any = source._id if isinstance(source, Sheet) else os.fspath(source)
-        answer = self._call("bring", source=target, columns=list(columns), column=on, key=key or on, exact=exact)
+        answer = self._call("bring", source=target, columns=list(columns), column=on, key=key or on, exact=exact, plain=True)
         summary = answer.pop("summary")
         self._update(answer)
-        return report({"result": summary, "decimal": ".", "group": ","}, self._columns)
+        return Report(summary)
 
     # Reviewing (like Blake's Review menu)
 
     def _report(self, op: str, **fields: Any) -> Report:
-        answer = self._call(op, **fields)
-        self._refresh()
-        return report(answer, self._columns)
+        return Report(self._call(op, plain=True, **fields)["result"])
 
     def describe(self, column: str) -> Report:
         """Count, empty cells, sum, mean, min, max and distinct values of a column."""
@@ -324,17 +322,7 @@ class Sheet:
 
         Each row says whether it is kept (the first of its group) or would be removed by dedupe().
         """
-        answer = self._call("duplicates", keys=list(keys) if keys else None, limit=limit)
-        found = answer["result"]
-        page = found.pop("page")
-        found["repeatedRows"] = found.pop("rows")
-        marks = page.get("marks") or [[] for _ in page["cells"]]
-        found["rows"] = [
-            {"line": line, "keep": not marked, "cells": cells[1:]}
-            for line, marked, cells in zip(page["rowNumbers"], marks, page["cells"])
-        ]
-        self._refresh()
-        return report(answer, self._columns)
+        return self._report("duplicates", keys=list(keys) if keys else None, limit=limit)
 
     # Charts
 
