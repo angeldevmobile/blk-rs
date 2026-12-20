@@ -57,3 +57,8 @@ log.save("daily.blk")            # opens in Blake
 
 blk.repeat("monthly-close.blk", a="orders-december.xlsx").save("close-december.xlsx")
 ```
+
+## License
+
+This library is licensed under either of [MIT](https://github.com/angeldevmobile/blk-rs/blob/main/LICENSE-MIT) or [Apache 2.0](https://github.com/angeldevmobile/blk-rs/blob/main/LICENSE-APACHE),
+at your option. Blake and its engine are licensed separately.

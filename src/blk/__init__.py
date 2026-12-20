@@ -28,7 +28,7 @@ __all__ = [
     "open", "read_csv", "new", "from_pandas", "compare", "repeat", "query", "save", "version",
     "Sheet", "Comparison", "Repeated", "Summary", "BlkError", "BlkNotFound", "NoPro", "find_blk",
 ]
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 PathLike = Union[str, "os.PathLike[str]"]
 

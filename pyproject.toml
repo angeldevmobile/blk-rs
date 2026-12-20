@@ -4,10 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "blk"
-version = "0.1.0"
+version = "0.1.1"
 description = "Blake's engine from Python: open, clean, compare, query and save Excel and CSV. Written in Rust, runs on your computer."
 readme = "README.md"
 requires-python = ">=3.9"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 authors = [{ name = "Flux Tech" }]
 keywords = ["excel", "csv", "reconciliation", "compare", "data cleaning", "pandas", "blake"]
 classifiers = [
