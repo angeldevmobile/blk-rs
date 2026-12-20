@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "blk"
-version = "0.1.1"
+version = "0.2.0"
 description = "Blake's engine from Python: open, clean, compare, query and save Excel and CSV. Written in Rust, runs on your computer."
 readme = "README.md"
 requires-python = ">=3.9"

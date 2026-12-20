@@ -3,7 +3,8 @@
 Blake's engine from Python: open, clean, compare, query and save Excel and CSV files.
 The engine is written in Rust and runs on your computer; your data never leaves it.
 
-blk needs [Blake](https://blake.fluxtechsoft.com) installed, with a Pro or Business plan.
+blk needs [Blake](https://blake.fluxtechsoft.com) 0.6.1 or later installed, with a Pro or Business plan.
+From Blake 0.6.2, `show()` opens the sheet unsaved, so Save asks where to keep it.
 
 ```
 pip install blk
