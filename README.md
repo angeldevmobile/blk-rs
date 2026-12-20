@@ -28,6 +28,24 @@ print(result.summary)                          # 35 matches · 2 differences · 
 result.save("comparison.xlsx")
 ```
 
+## Calculate and review
+
+The same checks as Blake's Review menu. Amounts come back as numbers, and `to_pandas()` gives
+the rows as a DataFrame.
+
+```python
+orders.running_total("Amount")
+orders.formula("Tax", "=Amount * 0.18")
+
+orders.top("Amount", n=10).to_pandas()
+orders.variation("Date", value="Amount", period="month").to_pandas()
+orders.outliers("Amount")             # far from what is typical for each customer
+orders.benford("Amount").fit
+orders.duplicates(["Order no."]).surplus
+orders.find_sum("Amount", 1250.00)     # which rows add up to this amount
+orders.check_balance().breaks
+```
+
 ## Reading files
 
 - `blk.open(path)` reads files from other systems: mixed date formats, amounts with

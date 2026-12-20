@@ -10,6 +10,7 @@ from typing import Any, Iterable, Iterator, Optional, Sequence, Union
 
 from ._engine import engine
 from ._errors import BlkError
+from ._report import Report, report
 
 PathLike = Union[str, "os.PathLike[str]"]
 CASES = ("upper", "lower", "title")
@@ -219,6 +220,100 @@ class Sheet:
             except OSError:
                 pass
 
+    # Calculating (new columns, saved as steps in the .blk)
+
+    def running_total(self, column: str, order_by: Optional[str] = None, descending: bool = False) -> "Sheet":
+        """A new column with the running total of `column`, in file order or by `order_by`."""
+        step: dict = {"op": "runningTotal", "column": column}
+        if order_by:
+            step["order"] = {"column": order_by, "descending": descending}
+        return self.clean(steps=[step])
+
+    def percent_of_total(self, column: str) -> "Sheet":
+        """A new column with what each row weighs in the total of `column`, from 0 to 100."""
+        return self.clean(steps=[{"op": "percentOfTotal", "column": column}])
+
+    def formula(self, name: str, formula: str) -> "Sheet":
+        """A column calculated with a Blake formula, written like in Excel: formula("Tax", "=Amount * 0.18")."""
+        return self.clean(steps=[{"op": "formula", "name": name, "formula": formula}])
+
+    # Reviewing (like Blake's Review menu)
+
+    def _report(self, op: str, **fields: Any) -> Report:
+        answer = self._call(op, **fields)
+        self._refresh()
+        return report(answer, self._columns)
+
+    def describe(self, column: str) -> Report:
+        """Count, empty cells, sum, mean, min, max and distinct values of a column."""
+        return self._report("stats", column=column)
+
+    def benford(self, column: str, test: str = "first") -> Report:
+        """Benford's law on an amount column. test: "first", "first_two" or "last_two" digits."""
+        tests = {"first": "first", "first_two": "firstTwo", "last_two": "lastTwo"}
+        if test not in tests:
+            raise BlkError(f"test must be one of: {', '.join(tests)}")
+        return self._report("benford", column=column, test=tests[test])
+
+    def repeated_amounts(self, column: str) -> Report:
+        """The same exact amount many times."""
+        return self._report("repeated_amounts", column=column)
+
+    def outliers(self, column: str, by: Optional[str] = "auto", factor: float = 3) -> Report:
+        """Values far from what is typical: `factor` times the typical value of their group.
+
+        by: the column that says who each row is with (customer, supplier); "auto" lets Blake
+        choose it, None compares with the whole file.
+        """
+        fields: dict = {"column": column, "factor": factor}
+        if by != "auto":
+            fields["by"] = by
+        return self._report("outliers", **fields)
+
+    def top(self, column: str, n: int = 10, lowest: bool = False, by: Optional[str] = None) -> Report:
+        """The `n` rows with the highest (or lowest) values, overall or within each group of `by`."""
+        return self._report("top", column=column, n=n, lowest=lowest, by=by)
+
+    def variation(self, date: str, value: Optional[str] = None, period: Optional[str] = None) -> Report:
+        """The total of `value` (or the row count) per period and how much it changes.
+
+        period: "day", "week", "month", "quarter" or "year"; left out, Blake picks one.
+        """
+        return self._report("variation", date=date, value=value, period=_period(period))
+
+    def group(self, by: str, value: Optional[str] = None, period: Optional[str] = None) -> Report:
+        """Count, total, mean, min, max and share of `value` for each value of `by` (or period)."""
+        return self._report("group", by=by, value=value, period=_period(period))
+
+    def find_sum(self, column: str, target: float, margin: float = 0) -> Report:
+        """Which rows add up to `target`, within `margin`; the shortest combinations first."""
+        return self._report("find_sum", column=column, target=target, margin=margin)
+
+    def check_balance(self) -> Report:
+        """Rows whose balance isn't the previous balance plus their amount."""
+        return self._report("check_balance")
+
+    def problems(self) -> Report:
+        """Cells that don't read as their column's type, with a safe fix when there is one."""
+        return self._report("problems")
+
+    def duplicates(self, keys: Optional[Sequence[str]] = None, limit: int = 1000) -> Report:
+        """Rows repeated in `keys` (Blake suggests them if left out); `rows` lists the first `limit`.
+
+        Each row says whether it is kept (the first of its group) or would be removed by dedupe().
+        """
+        answer = self._call("duplicates", keys=list(keys) if keys else None, limit=limit)
+        found = answer["result"]
+        page = found.pop("page")
+        found["repeatedRows"] = found.pop("rows")
+        marks = page.get("marks") or [[] for _ in page["cells"]]
+        found["rows"] = [
+            {"line": line, "keep": not marked, "cells": cells[1:]}
+            for line, marked, cells in zip(page["rowNumbers"], marks, page["cells"])
+        ]
+        self._refresh()
+        return report(answer, self._columns)
+
     # Saving
 
     def save(self, path: PathLike, sheets: Optional[Sequence["Sheet"]] = None, names: Optional[Sequence[str]] = None) -> str:
@@ -279,6 +374,15 @@ def _frame(data: bytes):
     frame = pd.DataFrame(dict(enumerate(columns)), index=pd.RangeIndex(rows))
     frame.columns = [column["name"] for column in header["columns"]]
     return frame
+
+
+PERIODS = ("day", "week", "month", "quarter", "year")
+
+
+def _period(period: Optional[str]) -> Optional[str]:
+    if period is not None and period not in PERIODS:
+        raise BlkError(f"period must be one of: {', '.join(PERIODS)}")
+    return period
 
 
 class Comparison(Sheet):

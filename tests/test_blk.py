@@ -145,3 +145,72 @@ def test_to_pandas_keeps_row_order():
     df = sales.to_pandas()
     assert df["Amount"].is_monotonic_decreasing
     assert df["Order no."].tolist() == [row["Order no."] for row in sales.rows()]
+
+
+def make_orders():
+    orders = blk.new(["Date", "Customer", "Order no.", "Amount", "Balance"], name="Orders")
+    rows, balance = [], 0.0
+    for i in range(120):
+        amount = 9000.0 if i == 50 else 100.0 + (i % 10) * 10
+        balance += amount
+        if i == 80:
+            balance += 5
+        rows.append((f"2026-{1 + i // 10:02d}-{1 + i % 10:02d}", f"Customer {i % 3}", f"P-{i}", f"{amount:.2f}", f"{balance:.2f}"))
+    orders.append(rows)
+    return orders
+
+
+def test_calculations():
+    sales = make_sales()
+    sales.running_total("Amount").percent_of_total("Amount").formula("Tax", "=Amount * 0.18")
+    assert {"Amount running total", "% of total of Amount", "Tax"} <= set(sales.columns)
+    first = sales.head(1)[0]
+    assert float(first["Tax"]) == pytest.approx(100.5 * 0.18)
+
+
+def test_describe_top_and_group():
+    sales = make_sales()
+    stats = sales.describe("Amount")
+    assert stats.count == 200
+    assert stats.sum == pytest.approx(sum(100.5 + i * 10 for i in range(200)))
+    top = sales.top("Amount", n=3)
+    assert [row["cells"]["Amount"] for row in top.rows] == [2090.5, 2080.5, 2070.5]
+    assert top.rows[0]["rank"] == 1
+    groups = sales.group("Seller", value="Amount")
+    assert sum(row["count"] for row in groups.rows) == 200
+    assert len(groups.to_pandas()) == 4
+
+
+def test_outliers_variation_and_balance():
+    orders = make_orders()
+    found = orders.outliers("Amount", by=None)
+    assert found.count >= 1
+    assert found.rows[0]["cells"]["Amount"] == 9000.0
+    assert found.rows[0]["cells"]["Date"] == "2026-06-01"
+    months = orders.variation("Date", value="Amount", period="month")
+    assert len(months.rows) == 12
+    assert months.rows[0]["total"] == pytest.approx(sum(100.0 + i * 10 for i in range(10)))
+    balance = orders.check_balance()
+    assert balance.breaks == 1
+    with pytest.raises(blk.BlkError):
+        orders.variation("Date", period="decade")
+
+
+def test_benford_find_sum_duplicates_and_problems(folder):
+    orders = make_orders()
+    benford = orders.benford("Amount")
+    assert benford.analyzed == 120 and len(benford.digits) == 9
+    assert len(benford.to_pandas("digits")) == 9
+    small = blk.new(["Item", "Amount"])
+    small.append([("a", "10"), ("b", "20"), ("c", "35"), ("d", "15"), ("a", "10")])
+    combos = small.find_sum("Amount", 50)
+    assert combos.combos[0]["sum"] == 50.0
+    repeated = small.duplicates(["Item", "Amount"])
+    assert repeated.groups == 1 and repeated.surplus == 1
+    assert [row["keep"] for row in repeated.rows] == [True, False]
+    path = os.path.join(folder, "messy.csv")
+    with open(path, "w", encoding="utf-8") as file:
+        file.write("Amount\n" + "".join(f"{10 + i}\n" for i in range(60)) + "pending\n")
+    problems = blk.open(path).problems()
+    assert problems.total == 1
+    assert problems.cells[0]["content"] == "pending" and problems.cells[0]["line"] == 61

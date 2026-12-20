@@ -19,6 +19,7 @@ from typing import Any, Optional, Sequence, Union
 
 from ._engine import engine, find_blk
 from ._errors import BlkError, BlkNotFound, NoPro
+from ._report import Report
 from ._sheet import Comparison, Repeated, Sheet, Summary
 
 _handoff: Optional[tempfile.TemporaryDirectory] = None
@@ -26,7 +27,7 @@ _handoffs = itertools.count(1)
 
 __all__ = [
     "open", "read_csv", "new", "from_pandas", "compare", "repeat", "query", "save", "version",
-    "Sheet", "Comparison", "Repeated", "Summary", "BlkError", "BlkNotFound", "NoPro", "find_blk",
+    "Sheet", "Comparison", "Repeated", "Summary", "Report", "BlkError", "BlkNotFound", "NoPro", "find_blk",
 ]
 __version__ = "0.1.1"
 
