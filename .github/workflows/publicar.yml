@@ -9,31 +9,20 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: python -m pip install build==1.6.1
-      - run: python -m build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/
-
   publish:
-    needs: build
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist/
+      # actions/checkout doesn't read SHA-256 repositories yet.
+      - run: |
+          git clone --no-checkout "https://github.com/${{ github.repository }}.git" code
+          git -C code checkout --detach "${{ github.sha }}"
+      - run: |
+          python3 -m venv /tmp/tools
+          /tmp/tools/bin/pip install build==1.6.1
+          /tmp/tools/bin/python -m build code
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: code/dist/
