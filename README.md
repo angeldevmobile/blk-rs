@@ -46,6 +46,16 @@ orders.find_sum("Amount", 1250.00)     # which rows add up to this amount
 orders.check_balance().breaks
 ```
 
+## Bring columns and charts
+
+```python
+orders.bring(customers, ["City"], on="Customer", key="Company")   # "Textiles Andes" finds "TEXTILES ANDES S.A.C."
+orders.bring("sellers.csv", ["Seller"], on="Order no.")
+
+orders.chart("sales-by-seller.xlsx", x="Seller", y="Amount")      # an editable Excel chart
+orders.chart("customers.xlsx", x="Customer", kind="donut", limit=6)
+```
+
 ## Reading files
 
 - `blk.open(path)` reads files from other systems: mixed date formats, amounts with

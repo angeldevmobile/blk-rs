@@ -237,6 +237,28 @@ class Sheet:
         """A column calculated with a Blake formula, written like in Excel: formula("Tax", "=Amount * 0.18")."""
         return self.clean(steps=[{"op": "formula", "name": name, "formula": formula}])
 
+    # Crossing
+
+    def bring(
+        self,
+        source: Union["Sheet", PathLike],
+        columns: Sequence[str],
+        on: str,
+        key: Optional[str] = None,
+        exact: bool = False,
+    ) -> Report:
+        """Brings `columns` from another sheet or file, finding each row's `on` value in its `key`.
+
+        Like Blake's "Bring columns": text keys ignore accents, dots, case and company endings
+        (S.A., SAC…) unless `exact`. Left out, `key` is the same name as `on`. The report says
+        how many rows found their value and which values are missing or repeated there.
+        """
+        target: Any = source._id if isinstance(source, Sheet) else os.fspath(source)
+        answer = self._call("bring", source=target, columns=list(columns), column=on, key=key or on, exact=exact)
+        summary = answer.pop("summary")
+        self._update(answer)
+        return report({"result": summary, "decimal": ".", "group": ","}, self._columns)
+
     # Reviewing (like Blake's Review menu)
 
     def _report(self, op: str, **fields: Any) -> Report:
@@ -314,6 +336,31 @@ class Sheet:
         self._refresh()
         return report(answer, self._columns)
 
+    # Charts
+
+    def chart(
+        self,
+        path: PathLike,
+        x: str,
+        y: Optional[str] = None,
+        kind: str = "bars",
+        measure: Optional[str] = None,
+        title: Optional[str] = None,
+        limit: Optional[int] = 12,
+    ) -> str:
+        """Saves an Excel file with the chart's table and an editable Excel chart, like Blake.
+
+        kind: "bars", "columns", "line", "area", "donut" or "scatter". Each value of `x` gets
+        `measure` ("sum", "avg", "count", "min" or "max") of `y`, or the row count without `y`.
+        Bars and donuts keep the `limit` largest and add the rest up as "Other".
+        For a picture instead, use to_pandas() with your plotting library.
+        """
+        if kind not in CHARTS:
+            raise BlkError(f"kind must be one of: {', '.join(CHARTS)}")
+        return self._call(
+            "chart", path=os.fspath(path), x=x, y=y, kind=kind, measure=measure, title=title, limit=limit
+        )["path"]
+
     # Saving
 
     def save(self, path: PathLike, sheets: Optional[Sequence["Sheet"]] = None, names: Optional[Sequence[str]] = None) -> str:
@@ -377,6 +424,7 @@ def _frame(data: bytes):
 
 
 PERIODS = ("day", "week", "month", "quarter", "year")
+CHARTS = ("bars", "columns", "line", "area", "donut", "scatter")
 
 
 def _period(period: Optional[str]) -> Optional[str]:

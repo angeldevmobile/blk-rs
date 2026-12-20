@@ -214,3 +214,35 @@ def test_benford_find_sum_duplicates_and_problems(folder):
     problems = blk.open(path).problems()
     assert problems.total == 1
     assert problems.cells[0]["content"] == "pending" and problems.cells[0]["line"] == 61
+
+
+def test_bring_from_sheet_and_file(folder):
+    orders = blk.new(["Order no.", "Customer", "Amount"])
+    orders.append([("1", "Textiles Andes", "10"), ("2", "Logística del Sur", "20"), ("3", "Nobody", "5")])
+    customers = blk.new(["Company", "City"])
+    customers.append([("TEXTILES ANDES S.A.C.", "Lima"), ("Logistica del Sur", "Arequipa")])
+    found = orders.bring(customers, ["City"], on="Customer", key="Company")
+    assert found.found == 2 and found.missing == 1 and found.missing_values == ["Nobody"]
+    assert [row["City"] for row in orders.rows()] == ["Lima", "Arequipa", None]
+    path = os.path.join(folder, "sellers.csv")
+    with open(path, "w", encoding="utf-8") as file:
+        file.write("Order no.;Seller\n1;Ana\n2;Luis\n3;Ana\n")
+    orders.bring(path, ["Seller"], on="Order no.")
+    assert [row["Seller"] for row in orders.rows()] == ["Ana", "Luis", "Ana"]
+
+
+def test_chart_to_excel(folder):
+    import zipfile
+
+    sales = make_sales()
+    path = sales.chart(os.path.join(folder, "by_seller.xlsx"), x="Seller", y="Amount")
+    with zipfile.ZipFile(path) as book:
+        assert any(name.startswith("xl/charts/chart") for name in book.namelist())
+    table = blk.open(path)
+    assert table.columns[:2] == ["Seller", "Amount"]
+    assert len(table) == 5
+    few = blk.open(sales.chart(os.path.join(folder, "few.xlsx"), x="Customer", limit=3))
+    rows = few.rows()
+    assert len(rows) == 4 and rows[2]["Customer"] == "Other" and rows[3]["Customer"] == "Total"
+    with pytest.raises(blk.BlkError):
+        sales.chart(os.path.join(folder, "bad.csv"), x="Seller")
