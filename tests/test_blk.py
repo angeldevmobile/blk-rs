@@ -36,6 +36,11 @@ def test_from_scratch_and_pandas():
     assert df["Amount"].iloc[0] == 100.5
 
 
+def test_show_needs_a_blk(folder):
+    with pytest.raises(blk.BlkError, match=".blk"):
+        make_sales().show(os.path.join(folder, "sales.xlsx"))
+
+
 def test_clean_where_add_column():
     sales = make_sales()
     sales.clean("Customer", trim=True, case="title")

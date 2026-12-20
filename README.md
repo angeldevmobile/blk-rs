@@ -82,6 +82,7 @@ sheet = blk.from_pandas(df)      # and back
 log = blk.new(["Date", "Order no.", "Amount"])
 log.append([("2026-12-01", "A-1001", 250.0)])
 log.save("daily.blk")            # opens in Blake
+log.show()                       # opens it in Blake now, like df.plot()
 
 blk.repeat("monthly-close.blk", a="orders-december.xlsx").save("close-december.xlsx")
 ```

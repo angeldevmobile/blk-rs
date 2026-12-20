@@ -26,7 +26,7 @@ _handoff: Optional[tempfile.TemporaryDirectory] = None
 _handoffs = itertools.count(1)
 
 __all__ = [
-    "open", "read_csv", "new", "from_pandas", "compare", "repeat", "query", "save", "version",
+    "open", "read_csv", "new", "from_pandas", "compare", "repeat", "query", "save", "show", "version",
     "Sheet", "Comparison", "Repeated", "Summary", "Report", "BlkError", "BlkNotFound", "NoPro", "find_blk",
 ]
 __version__ = "0.1.1"
@@ -120,6 +120,11 @@ def query(sql: str, name: Optional[str] = None, **tables: Union[Sheet, PathLike]
 def save(path: PathLike, sheets: Sequence[Sheet], names: Optional[Sequence[str]] = None) -> str:
     """Saves several sheets in one Excel (one tab each) or one .blk."""
     return engine().call("save_many", sheets=[s._id for s in sheets], names=list(names) if names else None, path=os.fspath(path))["path"]
+
+
+def show(sheet: Sheet, path: Optional[PathLike] = None) -> str:
+    """Opens the sheet in Blake, like df.plot() but in Blake. Returns the .blk it saved."""
+    return sheet.show(path)
 
 
 def version() -> str:

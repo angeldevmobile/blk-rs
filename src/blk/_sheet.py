@@ -358,6 +358,10 @@ class Sheet:
             return engine().call("save_many", sheets=[s._id for s in sheets], names=list(names) if names else None, path=target)["path"]
         return self._call("save", path=target)["path"]
 
+    def show(self, path: Optional[PathLike] = None) -> str:
+        """Opens the sheet in Blake, saved as a .blk. Without `path`, in a new temporary folder."""
+        return self._call("show", path=os.fspath(path) if path is not None else None)["path"]
+
     def close(self) -> None:
         """Frees the engine's memory for this sheet."""
         self._call("close")
