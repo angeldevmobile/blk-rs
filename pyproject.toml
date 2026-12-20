@@ -20,7 +20,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-pandas = ["pandas>=1.5"]
+pandas = ["pandas>=1.5", "pyarrow>=10"]
 
 [project.urls]
 Homepage = "https://blake.fluxtechsoft.com"
