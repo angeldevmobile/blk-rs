@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "blk"
+version = "0.1.0"
+description = "Blake's engine from Python: open, clean, compare, query and save Excel and CSV. Written in Rust, runs on your computer."
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Flux Tech" }]
+keywords = ["excel", "csv", "reconciliation", "compare", "data cleaning", "pandas", "blake"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Topic :: Office/Business :: Financial :: Spreadsheet",
+]
+dependencies = []
+
+[project.optional-dependencies]
+pandas = ["pandas>=1.5"]
+
+[project.urls]
+Homepage = "https://blake.fluxtechsoft.com"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/blk"]
